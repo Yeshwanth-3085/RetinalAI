@@ -93,9 +93,16 @@ Evaluated on the held-out test split (`N = 412` samples; overall combined test a
 
 ## Getting Started
 
+> [!IMPORTANT]
+> **Download from [GitHub Releases](https://github.com/Yeshwanth-3085/RetinalAI/releases/latest) — NOT `Code → Download ZIP`!**
+> Because the pre-trained model checkpoint (`multimodal_20261204-102712.pth`, ~165 MB) exceeds GitHub's 100 MB repository file limit, it cannot be stored directly in the repository branch and **will be missing** if you use `Code → Download ZIP`.
+> - **Recommended:** Download the release directly from [**GitHub Releases**](https://github.com/Yeshwanth-3085/RetinalAI/releases/latest), and ensure `multimodal_20261204-102712.pth` is placed in the `RetinalAI/` root folder.
+> - **Using `git clone`:** Clone the repo (`git clone https://github.com/Yeshwanth-3085/RetinalAI.git`), then download `multimodal_20261204-102712.pth` from the [**Latest Release**](https://github.com/Yeshwanth-3085/RetinalAI/releases/latest) assets into the `RetinalAI/` root directory.
+
 ### Prerequisites
 
 - **Python 3.13**
+- **Pre-trained Model Weights:** [`multimodal_20261204-102712.pth`](https://github.com/Yeshwanth-3085/RetinalAI/releases/latest) (~165 MB, placed in the project root)
 - *(Optional)* NVIDIA GPU with CUDA 13.0 for hardware-accelerated inference and training
 
 ### 1. Environment Setup
@@ -177,7 +184,7 @@ RetinalAI/
 ├── backend.py                        # FastAPI server, MultimodalModel, Grad-CAM & SQLite history
 ├── run.py                            # Uvicorn launcher with auto-browser startup
 ├── RetinalAI.bat                     # One-click Windows launcher
-├── multimodal_20261204-102712.pth    # Pre-trained multimodal model checkpoint
+├── multimodal_20261204-102712.pth    # Pre-trained weights (~165 MB — download from GitHub Releases)
 ├── static/
 │   ├── index.html                    # Responsive single-page frontend (light/dark themes)
 │   └── favicon.svg                   # Application icon

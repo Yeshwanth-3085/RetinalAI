@@ -7,6 +7,11 @@ It supports interactive single-image analysis, high-speed batch CSV prediction w
 
 NOTE:
 
+- IMPORTANT — Download from GitHub Releases (NOT "Code -> Download ZIP"):
+  Because the pre-trained model (multimodal_20261204-102712.pth, ~165 MB) exceeds GitHub's 100 MB repository file limit, it is NOT included in a direct "Code -> Download ZIP" download from the repository branch.
+  Please download from GitHub Releases instead:
+  https://github.com/Yeshwanth-3085/RetinalAI/releases
+  (If you cloned the repository via Git, download multimodal_20261204-102712.pth from the Latest Release assets and place it in the RetinalAI root directory.)
 - Do NOT modify or move core project files. Keep the folder structure intact.
 
 Environment Info:
@@ -47,7 +52,7 @@ python train_multimodal.py
 This will generate a new .pth checkpoint file (update MODEL_FILENAME in backend.py if you want the server to use a newly trained checkpoint).
 
 NOTE:
-Training is optional. A pre-trained model is already included and configured.
+Training is optional. Pre-trained model weights (multimodal_20261204-102712.pth) are provided via GitHub Releases and already configured in backend.py.
 
 ---
 
@@ -58,7 +63,8 @@ Training is optional. A pre-trained model is already included and configured.
 Ensure the following files/folders exist in the project directory:
 
 - multimodal_20261204-102712.pth
-  → Pre-trained multimodal model weights (EfficientNet-B3 + Transformer + Clinical Attention Fusion)
+  → Pre-trained multimodal model weights (~165 MB; EfficientNet-B3 + Transformer + Clinical Attention Fusion)
+  → Download from GitHub Releases (https://github.com/Yeshwanth-3085/RetinalAI/releases) and place in the project root folder (not included in direct repo ZIP downloads)
 
 - static/
   → Contains index.html and favicon.svg
