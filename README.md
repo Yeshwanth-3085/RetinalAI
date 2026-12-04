@@ -212,4 +212,3 @@ python data_distribution.py
 ## Disclaimer
 
 > **Research & Educational Use Only:** RetinalAI is an academic research prototype and is **not** a certified medical device. Predictions and Grad-CAM visualizations must not be used for clinical diagnosis or patient treatment decisions.
-
