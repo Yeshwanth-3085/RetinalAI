@@ -57,7 +57,7 @@ Training is optional. A pre-trained model is already included and configured.
 
 Ensure the following files/folders exist in the project directory:
 
-- multimodal_20261203-155959.pth
+- multimodal_20261204-102712.pth
   → Pre-trained multimodal model weights (EfficientNet-B3 + Transformer + Clinical Attention Fusion)
 
 - static/

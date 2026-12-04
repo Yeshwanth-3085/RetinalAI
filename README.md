@@ -177,7 +177,7 @@ RetinalAI/
 ├── backend.py                        # FastAPI server, MultimodalModel, Grad-CAM & SQLite history
 ├── run.py                            # Uvicorn launcher with auto-browser startup
 ├── RetinalAI.bat                     # One-click Windows launcher
-├── multimodal_20261203-155959.pth    # Pre-trained multimodal model checkpoint
+├── multimodal_20261204-102712.pth    # Pre-trained multimodal model checkpoint
 ├── static/
 │   ├── index.html                    # Responsive single-page frontend (light/dark themes)
 │   └── favicon.svg                   # Application icon
