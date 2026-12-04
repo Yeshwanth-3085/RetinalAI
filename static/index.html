@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RetinalAI — Disease Risk Prediction</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <style>
+    * { font-family: 'Inter', sans-serif; box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      color-scheme: light;
+      --bg:         hsl(210, 30%, 98%);
+      --card:       hsl(0, 0%, 100%);
+      --border:     hsl(213, 30%, 88%);
+      --text:       hsl(217, 35%, 12%);
+      --muted:      hsl(215, 20%, 48%);
+      --muted-bg:   hsl(213, 35%, 93%);
+      --primary:    hsl(213, 90%, 48%);
+      --primary-fg: #ffffff;
+      --accent-bg:  hsl(210, 80%, 94%);
+      --accent-fg:  hsl(213, 90%, 38%);
+      --danger:     hsl(0, 84%, 55%);
+      --danger-bg:  hsl(0, 84%, 95%);
+      --input-bg:   hsl(0, 0%, 100%);
+      --success:    hsl(142, 72%, 40%);
+      --success-bg: hsl(142, 72%, 94%);
+      --warn:       hsl(38, 92%, 50%);
+      --warn-bg:    hsl(38, 92%, 94%);
+    }
+
+    .dark {
+      color-scheme: dark;
+      --bg:         hsl(220, 30%, 8%);
+      --card:       hsl(220, 28%, 11%);
+      --border:     hsl(217, 22%, 20%);
+      --text:       hsl(213, 30%, 92%);
+      --muted:      hsl(215, 18%, 55%);
+      --muted-bg:   hsl(217, 25%, 15%);
+      --primary:    hsl(213, 90%, 58%);
+      --primary-fg: #ffffff;
+      --accent-bg:  hsl(213, 50%, 18%);
+      --accent-fg:  hsl(213, 90%, 68%);
+      --danger:     hsl(0, 72%, 58%);
+      --danger-bg:  hsl(0, 30%, 15%);
+      --input-bg:   hsl(217, 25%, 13%);
+      --success:    hsl(142, 60%, 50%);
+      --success-bg: hsl(142, 30%, 14%);
+      --warn:       hsl(38, 85%, 55%);
+      --warn-bg:    hsl(38, 40%, 14%);
+    }
+
+    html, body { background: var(--bg); color: var(--text); transition: background .2s, color .2s; min-height: 100vh; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 1rem; padding: 1rem; }
+
+    /* ── Buttons ── */
+    .btn-primary {
+      background: var(--primary); color: var(--primary-fg); border: none; border-radius: .75rem;
+      padding: .55rem 2rem; font-size: .88rem; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: .45rem; transition: opacity .15s;
+    }
+    .btn-primary:hover { opacity: .9; }
+    .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
+
+    .btn-clear {
+      background: transparent; border: 1px solid var(--border); border-radius: .5rem;
+      padding: .3rem .75rem; font-size: .75rem; font-weight: 500; color: var(--muted);
+      cursor: pointer; display: inline-flex; align-items: center; gap: .35rem;
+      transition: color .15s, border-color .15s;
+    }
+    .btn-clear:hover { color: var(--danger); border-color: var(--danger); }
+
+    .btn-icon {
+      background: transparent; border: none; border-radius: 50%; width: 2rem; height: 2rem;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      color: var(--muted); transition: background .15s;
+    }
+    .btn-icon:hover { background: var(--muted-bg); }
+
+    .btn-gcam {
+      background: var(--accent-bg); border: 1px solid var(--primary); border-radius: .5rem;
+      padding: .32rem .85rem; font-size: .78rem; font-weight: 600; color: var(--accent-fg);
+      cursor: pointer; display: inline-flex; align-items: center; gap: .4rem; transition: opacity .15s;
+    }
+    .btn-gcam:hover { opacity: .85; }
+    .btn-gcam:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* ── Upload ── */
+    .upload-zone {
+      border: 2px dashed var(--border); border-radius: .85rem; padding: 1.75rem 1rem;
+      text-align: center; cursor: pointer; transition: border-color .2s, background .2s;
+    }
+    .upload-zone:hover, .upload-zone.drag { border-color: var(--primary); background: var(--accent-bg); }
+    .upload-preview { position: relative; border-radius: .85rem; overflow: hidden; border: 1px solid var(--border); }
+    .upload-preview img { width: 100%; height: 14rem; object-fit: cover; display: block; }
+    .upload-preview .remove {
+      position: absolute; top: .5rem; right: .5rem; background: rgba(0,0,0,.55); border: none;
+      border-radius: 50%; width: 1.7rem; height: 1.7rem; color: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: .9rem; line-height: 1;
+      transition: background .15s;
+    }
+    .upload-preview .remove:hover { background: rgba(200,30,30,.8); }
+
+    /* ── Badge ── */
+    .badge      { display: inline-block; padding: .18rem .55rem; border-radius: .35rem; font-size: .7rem; font-weight: 700; border: 1px solid; letter-spacing: .02em; }
+    .badge-high { color: var(--danger);    border-color: var(--danger);  background: var(--danger-bg); }
+    .badge-mid  { color: var(--warn);      border-color: var(--warn);    background: var(--warn-bg); }
+    .badge-low  { color: var(--accent-fg); border-color: var(--primary); background: var(--accent-bg); }
+
+    /* ── Bar Chart ── */
+    .chart-wrap {
+      display: flex; gap: 1rem; align-items: flex-end;
+      height: 230px; position: relative; padding: 0 .25rem;
+    }
+    .chart-gridlines {
+      position: absolute; inset: 0; pointer-events: none;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .chart-gridline {
+      width: 100%; height: 1px; background: var(--border);
+      display: flex; align-items: center;
+    }
+    .chart-gridline span {
+      position: absolute; right: calc(100% - .2rem); font-size: .58rem;
+      color: var(--muted); white-space: nowrap; transform: translateX(-100%);
+    }
+    .chart-col {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; gap: .35rem; height: 100%;
+    }
+    .chart-pct {
+      font-size: .88rem; font-weight: 700; line-height: 1; transition: color .4s;
+    }
+    .chart-bar-bg {
+      flex: 1; width: 60%; border-radius: .45rem .45rem 0 0;
+      background: var(--muted-bg); position: relative; overflow: hidden;
+      min-width: 52px; max-width: 80px;
+    }
+    .bar-fill {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      height: 0%; border-radius: .45rem .45rem 0 0;
+      transition: height .85s cubic-bezier(.4,0,.2,1);
+    }
+    .chart-label { font-size: .72rem; font-weight: 600; text-align: center; color: var(--text); }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(1rem);
+      background: var(--text); color: var(--bg); padding: .6rem 1.1rem;
+      border-radius: .55rem; font-size: .82rem; font-weight: 500; z-index: 100;
+      opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; white-space: nowrap;
+    }
+    .toast.show  { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.error { background: var(--danger); color: #fff; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { animation: spin .8s linear infinite; display: inline-block; }
+
+    /* ── GradCAM Modal ── */
+    .gcam-modal {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,.55); display: flex;
+      align-items: center; justify-content: center; padding: 1rem;
+    }
+    .gcam-modal-box {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 1rem; padding: 1rem; max-width: 860px; width: 100%;
+      box-shadow: 0 24px 64px rgba(0,0,0,.35);
+      max-height: 90vh; overflow-y: auto;
+    }
+    .gcam-loading { padding: 2rem; text-align: center; }
+
+    /* ── Splash ── */
+    #splash {
+      position: fixed; inset: 0; z-index: 999; background: var(--bg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
+      transition: opacity .6s ease, visibility .6s ease;
+    }
+    #splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    #splashEyePath { stroke-dasharray: 200; stroke-dashoffset: 200; animation: drawEye 1s ease forwards .2s; }
+    #splashPupil   { stroke-dasharray: 25;  stroke-dashoffset: 25;  animation: drawEye .5s ease forwards .9s; opacity: 0; animation-fill-mode: forwards; }
+    @keyframes drawEye { to { stroke-dashoffset: 0; opacity: 1; } }
+    #scanLine {
+      position: absolute; width: 5.5rem; height: 2px;
+      background: linear-gradient(to right, transparent, var(--primary), transparent);
+      animation: scan 1s ease-in-out forwards .4s; opacity: 0;
+    }
+    @keyframes scan {
+      0%   { opacity: 0; transform: translateY(-22px); }
+      20%  { opacity: 1; }
+      80%  { opacity: 1; }
+      100% { opacity: 0; transform: translateY(22px); }
+    }
+    #splashTitle { opacity: 0; transform: translateY(8px); animation: fadeUp .55s ease forwards 1s; }
+    #splashSub   { opacity: 0; transform: translateY(6px); animation: fadeUp .55s ease forwards 1.15s; }
+    @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+    #splashBar     { width: 7rem; height: 2px; background: var(--border); border-radius: 9999px; overflow: hidden; }
+    #splashBarFill { height: 100%; width: 0%; background: var(--primary); border-radius: 9999px; animation: barFill 1.6s ease forwards .3s; }
+    @keyframes barFill { to { width: 100%; } }
+
+    /* ── Layout ── */
+    .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; align-items: stretch; }
+    @media (max-width: 760px) { .main-grid { grid-template-columns: 1fr; } }
+
+    /* ── Mode Tabs ── */
+    .mode-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: .75rem; margin-bottom: .85rem; flex-wrap: wrap;
+    }
+    .mode-tabs {
+      display: inline-flex; background: var(--muted-bg); border: 1px solid var(--border);
+      border-radius: .7rem; padding: .22rem; gap: .22rem;
+    }
+    .mode-tab {
+      border: none; background: transparent; color: var(--muted);
+      padding: .42rem .95rem; border-radius: .52rem; font-size: .8rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: .4rem;
+      transition: background .15s, color .15s, box-shadow .15s;
+    }
+    .mode-tab:hover { color: var(--text); }
+    .mode-tab.active {
+      background: var(--card); color: var(--primary);
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    }
+
+    /* ── Form Inputs ── */
+    .param-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+    @media (max-width: 480px) { .param-grid { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: .22rem; }
+    .field label {
+      font-size: .68rem; font-weight: 600; color: var(--muted);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .field label span.unit { font-weight: 500; font-size: .63rem; opacity: .85; }
+    .input-ctrl {
+      width: 100%; background: var(--input-bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: .5rem;
+      padding: .44rem .6rem; font-size: .82rem; font-weight: 500; outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .input-ctrl:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
+    }
+    .input-ctrl::placeholder { color: var(--muted); opacity: .6; font-weight: 400; }
+
+    .btn-secondary {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: .55rem; padding: .44rem .85rem; font-size: .78rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: .4rem;
+      transition: border-color .15s, background .15s; white-space: nowrap;
+    }
+    .btn-secondary:hover { border-color: var(--primary); background: var(--accent-bg); color: var(--accent-fg); }
+    .btn-secondary:disabled { opacity: .5; cursor: not-allowed; }
+
+    .btn-export {
+      background: var(--success-bg); color: var(--success); border: 1px solid var(--success);
+      border-radius: .6rem; padding: .45rem .95rem; font-size: .8rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: .4rem;
+      transition: opacity .15s; white-space: nowrap;
+    }
+    .btn-export:hover { opacity: .88; }
+    .btn-export:disabled { opacity: .45; cursor: not-allowed; }
+
+    /* ── Batch UI ── */
+    .batch-setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; }
+    @media (max-width: 720px) { .batch-setup-grid { grid-template-columns: 1fr; } }
+
+    .csv-drop {
+      border: 1.5px dashed var(--border); border-radius: .65rem; padding: .7rem .85rem;
+      display: flex; align-items: center; justify-content: space-between; gap: .6rem;
+      cursor: pointer; background: var(--input-bg); transition: border-color .15s, background .15s;
+    }
+    .csv-drop:hover, .csv-drop.drag { border-color: var(--primary); background: var(--accent-bg); }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .65rem; }
+    @media (max-width: 760px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .stat-card {
+      background: var(--muted-bg); border: 1px solid var(--border);
+      border-radius: .7rem; padding: .65rem .8rem;
+    }
+    .stat-val { font-size: 1.15rem; font-weight: 700; line-height: 1.2; }
+    .stat-lbl { font-size: .67rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+    .stat-sub { font-size: .66rem; color: var(--muted); margin-top: .18rem; }
+
+    .table-wrap {
+      border: 1px solid var(--border); border-radius: .75rem;
+      overflow: auto; max-height: 460px; background: var(--card);
+    }
+    table.batch-table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+    table.batch-table th {
+      position: sticky; top: 0; z-index: 2; background: var(--muted-bg);
+      color: var(--muted); font-size: .67rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .04em; text-align: left; padding: .58rem .7rem;
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    table.batch-table td {
+      padding: .55rem .7rem; border-bottom: 1px solid var(--border); vertical-align: middle;
+    }
+    table.batch-table tbody tr:last-child td { border-bottom: none; }
+    table.batch-table tbody tr:hover { background: color-mix(in srgb, var(--muted-bg) 55%, transparent); }
+    .clin-pills { display: flex; flex-wrap: wrap; gap: .28rem; }
+    .clin-pill {
+      font-size: .66rem; padding: .12rem .4rem; border-radius: .3rem;
+      background: var(--muted-bg); color: var(--text); white-space: nowrap;
+    }
+    .clin-pill b { color: var(--muted); font-weight: 600; margin-right: .15rem; }
+
+    /* ── History Slide-Over Drawer ── */
+    .count-pill {
+      font-size: .65rem; font-weight: 700; padding: .08rem .42rem;
+      border-radius: 999px; background: var(--accent-bg); color: var(--accent-fg);
+      line-height: 1.3;
+    }
+    .history-backdrop {
+      position: fixed; inset: 0; z-index: 140;
+      background: rgba(0,0,0,.45); backdrop-filter: blur(2px);
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity .24s ease, visibility .24s ease;
+    }
+    .history-backdrop.open { opacity: 1; visibility: visible; pointer-events: auto; }
+
+    .history-drawer {
+      position: fixed; top: 0; right: 0; bottom: 0;
+      width: min(415px, 92vw); z-index: 150;
+      background: var(--card); border-left: 1px solid var(--border);
+      box-shadow: -16px 0 48px rgba(0,0,0,.28);
+      display: flex; flex-direction: column;
+      transform: translateX(100%);
+      transition: transform .26s cubic-bezier(.32,.72,0,1);
+    }
+    .history-drawer.open { transform: translateX(0); }
+
+    .history-list {
+      flex: 1; overflow-y: auto; padding: .7rem .9rem 1rem;
+      display: flex; flex-direction: column; gap: .6rem;
+    }
+    .hist-item {
+      border: 1px solid var(--border); border-radius: .75rem;
+      padding: .65rem .75rem; background: var(--bg);
+      cursor: pointer; display: flex; flex-direction: column; gap: .48rem;
+      transition: border-color .15s, background .15s;
+    }
+    .hist-item:hover {
+      border-color: var(--primary);
+      background: color-mix(in srgb, var(--accent-bg) 42%, var(--card));
+    }
+    .hist-item.active {
+      border-color: var(--primary);
+      background: color-mix(in srgb, var(--accent-bg) 62%, var(--card));
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .hist-thumb {
+      width: 2.75rem; height: 2.75rem; border-radius: .48rem;
+      object-fit: cover; flex-shrink: 0; border: 1px solid var(--border);
+      background: var(--muted-bg);
+    }
+    .hist-del {
+      background: transparent; border: none; color: var(--muted);
+      cursor: pointer; border-radius: .35rem; width: 1.55rem; height: 1.55rem;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: .82rem; flex-shrink: 0; transition: background .15s, color .15s;
+    }
+    .hist-del:hover { background: var(--danger-bg); color: var(--danger); }
+  </style>
+</head>
+<body>
+
+<!-- ── Splash ── -->
+<div id="splash">
+  <div style="position:relative;display:flex;align-items:center;justify-content:center;width:5.5rem;height:5.5rem;">
+    <div id="scanLine"></div>
+    <svg width="88" height="88" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path id="splashEyePath" d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+      <circle id="splashPupil" cx="12" cy="12" r="3" style="opacity:0;"/>
+    </svg>
+  </div>
+  <div id="splashTitle" style="font-size:1.6rem;font-weight:700;color:var(--text);letter-spacing:-.02em;">RetinalAI</div>
+  <div id="splashSub" style="font-size:.78rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;">Multimodal Disease Risk Prediction</div>
+  <div id="splashBar"><div id="splashBarFill"></div></div>
+</div>
+
+<!-- ── Toast ── -->
+<div id="toast" class="toast"></div>
+
+<!-- ── Header ── -->
+<header style="border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--card) 85%,transparent);backdrop-filter:blur(8px);position:sticky;top:0;z-index:30;">
+  <div style="max-width:1060px;margin:0 auto;padding:.65rem 1.25rem;display:flex;align-items:center;gap:.75rem;">
+    <div style="width:2.1rem;height:2.1rem;background:var(--primary);border-radius:.55rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+    </div>
+    <div style="flex:1;">
+      <div style="font-weight:700;font-size:.9rem;line-height:1.15;">RetinalAI</div>
+      <div style="font-size:.68rem;color:var(--muted);">Multimodal Disease Risk Prediction</div>
+    </div>
+    <button id="historyHeaderBtn" class="btn-secondary" style="padding:.36rem .75rem;border-radius:.6rem;font-size:.78rem;" onclick="openHistoryDrawer()" title="Open prediction history">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+      <span>History</span>
+      <span id="historyCountBadge" class="count-pill" style="display:none;">0</span>
+    </button>
+    <button class="btn-icon" onclick="toggleDark()" title="Toggle dark mode">
+      <svg id="iconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      <svg id="iconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ── Main ── -->
+<main style="max-width:1060px;margin:0 auto;padding:.85rem 1.25rem 2rem;">
+
+  <!-- Mode Switcher + Subtitle -->
+  <div class="mode-bar">
+    <p id="modeSubtitle" style="color:var(--muted);font-size:.8rem;">
+      Upload a retinal fundus image and enter patient clinical parameters to evaluate risk.
+    </p>
+    <div class="mode-tabs" role="tablist">
+      <button id="tabSingle" class="mode-tab active" onclick="switchMode('single')" role="tab" aria-selected="true">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        Single Prediction
+      </button>
+      <button id="tabBatch" class="mode-tab" onclick="switchMode('batch')" role="tab" aria-selected="false">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Batch Run
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- SINGLE PREDICTION MODE                                        -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <section id="singleSection">
+    <div class="main-grid">
+
+      <!-- ── LEFT: Image Upload + Clinical Inputs ── -->
+      <div class="card" style="display:flex;flex-direction:column;gap:.8rem;">
+        <div style="display:flex;align-items:center;gap:.5rem;">
+          <div style="width:1.7rem;height:1.7rem;background:var(--accent-bg);border-radius:.45rem;display:flex;align-items:center;justify-content:center;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-fg)" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </div>
+          <span style="font-weight:600;font-size:.9rem;">Fundus Image &amp; Clinical Parameters</span>
+        </div>
+
+        <!-- Upload zone -->
+        <div id="uploadZone" class="upload-zone" style="padding:1.25rem 1rem;"
+          onclick="document.getElementById('fileInput').click()"
+          ondragover="onDragOver(event)" ondragleave="onDragLeave()" ondrop="onDrop(event)">
+          <div style="width:2.6rem;height:2.6rem;background:var(--accent-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto .55rem;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </div>
+          <p style="font-weight:600;font-size:.86rem;margin-bottom:.2rem;">Upload Retinal Fundus Image</p>
+          <p style="font-size:.71rem;color:var(--muted);margin-bottom:.55rem;">Drag &amp; drop or click to browse · PNG, JPG</p>
+          <button type="button" onclick="document.getElementById('fileInput').click();event.stopPropagation();"
+            style="background:var(--card);border:1px solid var(--border);border-radius:.45rem;padding:.34rem .9rem;font-size:.78rem;cursor:pointer;color:var(--text);font-weight:500;">
+            Choose File
+          </button>
+        </div>
+
+        <!-- Preview -->
+        <div id="previewZone" class="upload-preview" style="display:none;">
+          <img id="previewImg" src="" alt="Retinal fundus" style="height:11.5rem;" />
+          <div style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.6));padding:.45rem .7rem;">
+            <span id="previewFilename" style="color:#fff;font-size:.72rem;font-weight:500;"></span>
+          </div>
+          <button class="remove" onclick="clearImage()" title="Remove image">✕</button>
+        </div>
+        <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="onFileChange(event)" />
+
+        <!-- Clinical Parameter Inputs -->
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.45rem;">
+            <span style="font-size:.72rem;font-weight:600;color:var(--muted);letter-spacing:.03em;text-transform:uppercase;">Clinical Parameters</span>
+            <span id="liveAgeGroup" style="font-size:.68rem;color:var(--muted);font-weight:600;"></span>
+          </div>
+
+          <div class="param-grid">
+            <div class="field">
+              <label for="inBP">Blood Pressure <span class="unit">mmHg</span></label>
+              <input id="inBP" class="input-ctrl" type="number" min="1" step="any" placeholder="e.g. 130" />
+            </div>
+            <div class="field">
+              <label for="inBMI">BMI <span class="unit">kg/m²</span></label>
+              <input id="inBMI" class="input-ctrl" type="number" min="1" step="any" placeholder="e.g. 25.4" />
+            </div>
+            <div class="field">
+              <label for="inGlucose">Glucose <span class="unit">mg/dL</span></label>
+              <input id="inGlucose" class="input-ctrl" type="number" min="1" step="any" placeholder="e.g. 115" />
+            </div>
+            <div class="field">
+              <label for="inChol">Cholesterol <span class="unit">mg/dL</span></label>
+              <input id="inChol" class="input-ctrl" type="number" min="1" step="any" placeholder="e.g. 205" />
+            </div>
+            <div class="field">
+              <label for="inAge">Age <span class="unit">years</span></label>
+              <input id="inAge" class="input-ctrl" type="number" min="0" step="1" placeholder="e.g. 52" oninput="updateLiveAgeGroup()" />
+            </div>
+            <div class="field">
+              <label for="inDiabetes">Diabetes Status <span class="unit">0 / 1</span></label>
+              <select id="inDiabetes" class="input-ctrl">
+                <option value="0">0 — Non-diabetic</option>
+                <option value="1">1 — Diabetic / Elevated</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div style="display:flex;gap:.5rem;margin-top:auto;padding-top:.2rem;">
+          <button class="btn-clear" style="flex:1;justify-content:center;" onclick="clearSingle()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+            Clear
+          </button>
+          <button class="btn-primary" id="runBtn" onclick="runSingle()" style="flex:2;justify-content:center;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Run Prediction
+          </button>
+        </div>
+      </div>
+
+      <!-- ── RIGHT: Results ── -->
+      <div id="resultsPlaceholder" class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.65rem;border-style:dashed;min-height:360px;">
+        <div style="width:3rem;height:3rem;background:var(--muted-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <p style="font-size:.82rem;font-weight:600;color:var(--muted);">No results yet</p>
+        <p style="font-size:.72rem;color:var(--muted);text-align:center;max-width:230px;line-height:1.5;">Upload an image, enter the clinical parameters, and click <strong>Run Prediction</strong>.</p>
+      </div>
+
+      <div id="resultsCard" class="card" style="display:none;flex-direction:column;gap:.75rem;">
+        <!-- Card header -->
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <p style="font-weight:700;font-size:.95rem;line-height:1.2;">Prediction Results</p>
+            <p id="singleResultSub" style="font-size:.68rem;color:var(--muted);margin-top:.1rem;">Multimodal retinal &amp; clinical analysis</p>
+          </div>
+          <button id="singleGcamBtn" class="btn-gcam" onclick="triggerSingleGradcam()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            GradCAM
+          </button>
+        </div>
+
+        <!-- Bar chart -->
+        <div style="position:relative;padding-left:2rem;">
+          <!-- Y-axis gridlines -->
+          <div style="position:absolute;top:20px;bottom:0px;left:2rem;right:0;pointer-events:none;">
+            <div style="position:relative;height:100%;">
+              <div style="position:absolute;top:0;left:0;right:0;height:1px;background:var(--border);display:flex;align-items:center;">
+                <span style="position:absolute;right:100%;padding-right:.3rem;font-size:.58rem;color:var(--muted);white-space:nowrap;">100%</span>
+              </div>
+              <div style="position:absolute;top:25%;left:0;right:0;height:1px;background:var(--border);display:flex;align-items:center;">
+                <span style="position:absolute;right:100%;padding-right:.3rem;font-size:.58rem;color:var(--muted);white-space:nowrap;">75%</span>
+              </div>
+              <div style="position:absolute;top:50%;left:0;right:0;height:1px;background:var(--border);display:flex;align-items:center;">
+                <span style="position:absolute;right:100%;padding-right:.3rem;font-size:.58rem;color:var(--muted);white-space:nowrap;">50%</span>
+              </div>
+              <div style="position:absolute;top:75%;left:0;right:0;height:1px;background:var(--border);display:flex;align-items:center;">
+                <span style="position:absolute;right:100%;padding-right:.3rem;font-size:.58rem;color:var(--muted);white-space:nowrap;">25%</span>
+              </div>
+              <div style="position:absolute;bottom:0;left:0;right:0;height:1px;background:var(--border);"></div>
+            </div>
+          </div>
+
+          <!-- Bars -->
+          <div class="chart-wrap">
+            <!-- Cardiovascular -->
+            <div class="chart-col">
+              <div id="hPctLabel" class="chart-pct" style="color:var(--primary);">—</div>
+              <div class="chart-bar-bg">
+                <div id="hBarFill" class="bar-fill" style="background:var(--primary);"></div>
+              </div>
+            </div>
+            <!-- Diabetes -->
+            <div class="chart-col">
+              <div id="dPctLabel" class="chart-pct" style="color:var(--primary);">—</div>
+              <div class="chart-bar-bg">
+                <div id="dBarFill" class="bar-fill" style="background:var(--primary);"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- X-axis labels + badges -->
+        <div style="display:flex;gap:1rem;padding-left:2rem;">
+          <div style="flex:1;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.3rem;">
+            <div style="display:flex;align-items:center;gap:.3rem;">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              <span style="font-size:.73rem;font-weight:600;color:var(--text);">Cardiovascular</span>
+            </div>
+            <span id="hBadge" class="badge badge-low">—</span>
+          </div>
+          <div style="flex:1;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.3rem;">
+            <div style="display:flex;align-items:center;gap:.3rem;">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              <span style="font-size:.73rem;font-weight:600;color:var(--text);">Diabetes</span>
+            </div>
+            <span id="dBadge" class="badge badge-low">—</span>
+          </div>
+        </div>
+
+        <!-- Evaluated clinical snapshot -->
+        <div id="evaluatedSummary" style="background:var(--muted-bg);border-radius:.55rem;padding:.5rem .65rem;display:flex;flex-wrap:wrap;gap:.35rem;"></div>
+
+        <!-- Advice banners -->
+        <div id="hAdvice" style="font-size:.72rem;padding:.45rem .65rem;border-radius:.45rem;font-weight:500;line-height:1.5;"></div>
+        <div id="dAdvice" style="font-size:.72rem;padding:.45rem .65rem;border-radius:.45rem;font-weight:500;line-height:1.5;"></div>
+
+        <p style="font-size:.62rem;color:var(--muted);text-align:center;margin-top:auto;">⚠ Research use only · Not medical advice</p>
+      </div>
+
+    </div><!-- end main-grid -->
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- BATCH PREDICTION MODE                                         -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <section id="batchSection" style="display:none;flex-direction:column;gap:.9rem;">
+
+    <!-- Batch Setup Card -->
+    <div class="card" style="display:flex;flex-direction:column;gap:.85rem;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;">
+        <div style="display:flex;align-items:center;gap:.5rem;">
+          <div style="width:1.7rem;height:1.7rem;background:var(--accent-bg);border-radius:.45rem;display:flex;align-items:center;justify-content:center;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-fg)" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          </div>
+          <div>
+            <span style="font-weight:600;font-size:.9rem;">Batch Prediction Setup</span>
+            <span style="font-size:.7rem;color:var(--muted);margin-left:.4rem;">Fast forward-only inference · GradCAM generated on demand</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="batch-setup-grid">
+        <!-- CSV Upload -->
+        <div class="field">
+          <label>Clinical CSV File <span class="unit">image, bp, bmi, glucose, cholesterol, age, diabetes</span></label>
+          <div id="csvDropZone" class="csv-drop"
+            onclick="document.getElementById('csvInput').click()"
+            ondragover="onCsvDragOver(event)" ondragleave="onCsvDragLeave()" ondrop="onCsvDrop(event)">
+            <div style="display:flex;align-items:center;gap:.55rem;min-width:0;">
+              <div style="width:2rem;height:2rem;border-radius:.45rem;background:var(--accent-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              </div>
+              <div style="min-width:0;">
+                <p id="csvFilenameLabel" style="font-size:.8rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Choose or drop CSV file…</p>
+                <p id="csvSubLabel" style="font-size:.66rem;color:var(--muted);">Click to browse .csv</p>
+              </div>
+            </div>
+            <button id="clearCsvBtn" type="button" class="btn-clear" style="display:none;padding:.22rem .5rem;" onclick="clearCsvFile(event)">✕</button>
+          </div>
+          <input type="file" id="csvInput" accept=".csv,text/csv" style="display:none;" onchange="onCsvChange(event)" />
+        </div>
+
+        <!-- Images Folder Path -->
+        <div class="field">
+          <label for="batchFolderInput">Corresponding Images Folder <span class="unit">local path or project folder</span></label>
+          <div style="display:flex;gap:.45rem;align-items:stretch;">
+            <input id="batchFolderInput" class="input-ctrl" type="text" placeholder="e.g. demo  or  C:\path\to\images" style="flex:1;" />
+            <button id="browseFolderBtn" type="button" class="btn-secondary" onclick="browseBatchFolder()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              Browse…
+            </button>
+          </div>
+          <p style="font-size:.65rem;color:var(--muted);margin-top:.1rem;">Supports full folder paths or folders inside the project (such as <code>demo</code>).</p>
+        </div>
+      </div>
+
+      <!-- Batch Actions -->
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;padding-top:.15rem;">
+        <button class="btn-clear" onclick="clearBatch()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          Clear Batch
+        </button>
+
+        <div style="display:flex;gap:.55rem;align-items:center;flex-wrap:wrap;">
+          <button id="exportCsvBtn" class="btn-export" onclick="exportBatchCsv()" disabled>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export Predictions CSV
+          </button>
+          <button id="runBatchBtn" class="btn-primary" onclick="runBatch()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Run Batch Prediction
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Batch Placeholder -->
+    <div id="batchPlaceholder" class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;border-style:dashed;padding:2.4rem 1rem;">
+      <div style="width:3rem;height:3rem;background:var(--muted-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      </div>
+      <p style="font-size:.82rem;font-weight:600;color:var(--muted);">No batch results yet</p>
+      <p style="font-size:.72rem;color:var(--muted);text-align:center;max-width:340px;line-height:1.5;">
+        Select a clinical CSV file and its images folder, then click <strong>Run Batch Prediction</strong>. You can inspect GradCAM for any individual row afterward and export the enriched CSV.
+      </p>
+    </div>
+
+    <!-- Batch Results Container -->
+    <div id="batchResultsWrap" class="card" style="display:none;flex-direction:column;gap:.85rem;">
+      <!-- Summary Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-lbl">Processed Images</div>
+          <div id="statProcessed" class="stat-val">—</div>
+          <div id="statProcessedSub" class="stat-sub">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">Cardiovascular High Risk</div>
+          <div id="statHeartHigh" class="stat-val" style="color:var(--danger);">—</div>
+          <div id="statHeartSub" class="stat-sub">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">Diabetes High Risk</div>
+          <div id="statDiabHigh" class="stat-val" style="color:var(--danger);">—</div>
+          <div id="statDiabSub" class="stat-sub">—</div>
+        </div>
+        <div class="stat-card" style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div class="stat-lbl">Export File</div>
+            <div id="statExportName" style="font-size:.8rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.15rem;">—</div>
+          </div>
+          <button type="button" class="btn-export" style="padding:.3rem .65rem;font-size:.73rem;justify-content:center;margin-top:.35rem;" onclick="exportBatchCsv()">
+            Download CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Filter Toolbar -->
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;">
+        <div style="display:flex;gap:.5rem;align-items:center;flex:1;min-width:220px;">
+          <input id="batchSearchInput" class="input-ctrl" type="text" placeholder="Search by image filename…" style="max-width:260px;" oninput="renderBatchTable()" />
+          <select id="batchFilterSelect" class="input-ctrl" style="max-width:210px;" onchange="renderBatchTable()">
+            <option value="all">All Rows</option>
+            <option value="high_any">High Risk (Either)</option>
+            <option value="high_heart">Cardiovascular High Risk</option>
+            <option value="high_diab">Diabetes High Risk</option>
+            <option value="errors">Errors Only</option>
+          </select>
+        </div>
+        <span id="batchCountLabel" style="font-size:.72rem;color:var(--muted);font-weight:500;"></span>
+      </div>
+
+      <!-- Table -->
+      <div class="table-wrap">
+        <table class="batch-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Image</th>
+              <th>Clinical Parameters</th>
+              <th>Cardiovascular</th>
+              <th>Diabetes</th>
+              <th style="text-align:right;">Explainability</th>
+            </tr>
+          </thead>
+          <tbody id="batchTableBody"></tbody>
+        </table>
+      </div>
+
+      <p style="font-size:.62rem;color:var(--muted);text-align:center;">⚠ Research use only · Click <strong>GradCAM</strong> on any row to generate its attention map on demand</p>
+    </div>
+
+  </section>
+
+</main>
+
+<!-- ── History Slide-Over Drawer ── -->
+<div id="historyBackdrop" class="history-backdrop" onclick="closeHistoryDrawer()"></div>
+<aside id="historyDrawer" class="history-drawer" aria-label="Prediction History">
+  <!-- Drawer Header -->
+  <div style="padding:.85rem .95rem .7rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:.5rem;">
+    <div style="display:flex;align-items:center;gap:.5rem;">
+      <div style="width:1.75rem;height:1.75rem;background:var(--accent-bg);border-radius:.45rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent-fg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+      </div>
+      <div>
+        <p style="font-weight:700;font-size:.88rem;line-height:1.15;">Prediction History</p>
+        <p style="font-size:.66rem;color:var(--muted);">Saved locally · persists across restarts</p>
+      </div>
+    </div>
+    <button type="button" class="btn-icon" onclick="closeHistoryDrawer()" title="Close history">✕</button>
+  </div>
+
+  <!-- Separated Single / Batch Switch + Search -->
+  <div style="padding:.7rem .9rem;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:.55rem;">
+    <div class="mode-tabs" style="width:100%;" role="tablist">
+      <button id="histTabSingle" type="button" class="mode-tab active" style="flex:1;justify-content:center;padding:.38rem .5rem;font-size:.76rem;" onclick="switchHistoryTab('single')" role="tab" aria-selected="true">
+        Single Runs
+        <span id="histCountSingle" class="count-pill">0</span>
+      </button>
+      <button id="histTabBatch" type="button" class="mode-tab" style="flex:1;justify-content:center;padding:.38rem .5rem;font-size:.76rem;" onclick="switchHistoryTab('batch')" role="tab" aria-selected="false">
+        Batch Runs
+        <span id="histCountBatch" class="count-pill">0</span>
+      </button>
+    </div>
+
+    <div style="display:flex;gap:.45rem;align-items:center;">
+      <input id="historySearchInput" class="input-ctrl" type="text" placeholder="Filter by filename…" style="padding:.36rem .58rem;font-size:.76rem;" oninput="renderHistoryList()" />
+      <button id="clearHistoryBtn" type="button" class="btn-clear" style="padding:.36rem .65rem;white-space:nowrap;" onclick="clearCurrentHistory()">
+        Clear
+      </button>
+    </div>
+  </div>
+
+  <!-- History Items List -->
+  <div id="historyList" class="history-list"></div>
+</aside>
+
+<!-- ── GradCAM Modal ── -->
+<div id="gcamModal" class="gcam-modal" style="display:none;" onclick="closeGcamModal(event)">
+  <div class="gcam-modal-box" onclick="event.stopPropagation()">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.7rem;">
+      <div style="display:flex;align-items:center;gap:.45rem;">
+        <div style="width:1.6rem;height:1.6rem;background:var(--accent-bg);border-radius:.4rem;display:flex;align-items:center;justify-content:center;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent-fg)" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </div>
+        <div>
+          <p style="font-weight:700;font-size:.88rem;line-height:1.1;">GradCAM Heatmap</p>
+          <p id="gcamSubtitle" style="font-size:.67rem;color:var(--muted);"></p>
+        </div>
+      </div>
+      <button onclick="closeGcamModal()" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:1.3rem;line-height:1;padding:.2rem;">✕</button>
+    </div>
+    <div id="gcamContent"></div>
+    <p style="font-size:.63rem;color:var(--muted);margin-top:.45rem;text-align:center;">
+      Red/yellow regions indicate areas that strongly influenced the model's decision.
+    </p>
+  </div>
+</div>
+
+<script>
+  'use strict';
+
+  const BASE              = window.location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '';
+  const SINGLE_API        = BASE + '/predict';
+  const GRADCAM_FILE_API  = BASE + '/gradcam_file';
+  const BROWSE_FOLDER_API = BASE + '/browse_folder';
+  const BATCH_PREDICT_API = BASE + '/batch_predict';
+  const BATCH_GRADCAM_API = BASE + '/batch_gradcam';
+  const BATCH_EXPORT_API  = BASE + '/batch_export/';
+  const HISTORY_API       = BASE + '/history';
+
+  // ── State ───────────────────────────────────────────────────────
+  let activeMode            = 'single';
+  let imageFile             = null;
+  let lastSinglePayload     = null;
+  let activeSingleHistoryId = null;
+  let csvFile               = null;
+  let currentBatch          = null;
+  let historyOpen           = false;
+  let historyTab            = 'single';
+  let historyCache          = { single: [], batch: [], counts: { single: 0, batch: 0 } };
+
+  const $ = id => document.getElementById(id);
+
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // ── Toast ───────────────────────────────────────────────────────
+  let toastTimer;
+  function showToast(msg, isError = false) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (isError ? ' error' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.className = 'toast'; }, 3400);
+  }
+
+  // ── Dark mode ───────────────────────────────────────────────────
+  const htmlEl = document.documentElement;
+  function applyTheme(dark) {
+    htmlEl.classList.toggle('dark', dark);
+    $('iconSun').style.display  = dark ? 'block' : 'none';
+    $('iconMoon').style.display = dark ? 'none'  : 'block';
+    localStorage.setItem('retinalai-theme', dark ? 'dark' : 'light');
+  }
+  function toggleDark() { applyTheme(!htmlEl.classList.contains('dark')); }
+  (function initTheme() {
+    const saved = localStorage.getItem('retinalai-theme');
+    applyTheme(saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches);
+  })();
+
+  // ── Mode Switcher ───────────────────────────────────────────────
+  function switchMode(mode) {
+    activeMode = mode === 'batch' ? 'batch' : 'single';
+    const isSingle = activeMode === 'single';
+    $('singleSection').style.display = isSingle ? 'block' : 'none';
+    $('batchSection').style.display  = isSingle ? 'none'  : 'flex';
+    $('tabSingle').classList.toggle('active', isSingle);
+    $('tabBatch').classList.toggle('active', !isSingle);
+    $('tabSingle').setAttribute('aria-selected', String(isSingle));
+    $('tabBatch').setAttribute('aria-selected', String(!isSingle));
+    $('modeSubtitle').textContent = isSingle
+      ? 'Upload a retinal fundus image and enter patient clinical parameters to evaluate risk.'
+      : 'Upload a clinical CSV and specify its images folder for fast batch prediction, on-demand GradCAM, and CSV export.';
+  }
+
+  // ── Single Mode: Image & Clinical Helpers ───────────────────────
+  function onFileChange(e) { const f = e.target.files[0]; if (f) loadImageFile(f); }
+
+  function loadImageFile(file) {
+    if (!file.type.startsWith('image/')) { showToast('Please select a valid image file (PNG, JPG).', true); return; }
+    imageFile = file;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      $('previewImg').src = ev.target.result;
+      $('previewFilename').textContent = file.name;
+      $('uploadZone').style.display  = 'none';
+      $('previewZone').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearImage() {
+    imageFile = null;
+    $('fileInput').value           = '';
+    $('uploadZone').style.display  = 'block';
+    $('previewZone').style.display = 'none';
+  }
+
+  function onDragOver(e) { e.preventDefault(); $('uploadZone').classList.add('drag'); }
+  function onDragLeave()  { $('uploadZone').classList.remove('drag'); }
+  function onDrop(e)      { e.preventDefault(); onDragLeave(); const f = e.dataTransfer.files[0]; if (f) loadImageFile(f); }
+
+  function computeAgeGroup(age) {
+    if (age < 30) return 'Young';
+    if (age < 50) return 'Middle-aged';
+    return 'Senior';
+  }
+
+  function updateLiveAgeGroup() {
+    const raw = $('inAge').value.trim();
+    const el = $('liveAgeGroup');
+    if (raw === '' || isNaN(Number(raw)) || Number(raw) < 0) {
+      el.textContent = '';
+      return;
+    }
+    const grp = computeAgeGroup(Number(raw));
+    el.textContent = 'Age Group: ' + grp;
+    el.style.color = grp === 'Senior' ? 'var(--danger)' : grp === 'Middle-aged' ? 'var(--warn)' : 'var(--primary)';
+  }
+
+  function readSingleParams() {
+    const fields = [
+      { id: 'inBP',      key: 'bp',          label: 'Blood Pressure', minPositive: true },
+      { id: 'inBMI',     key: 'bmi',         label: 'BMI',            minPositive: true },
+      { id: 'inGlucose', key: 'glucose',     label: 'Glucose',        minPositive: true },
+      { id: 'inChol',    key: 'cholesterol', label: 'Cholesterol',    minPositive: true },
+      { id: 'inAge',     key: 'age',         label: 'Age',            minPositive: false },
+    ];
+    const out = {};
+    for (const f of fields) {
+      const raw = $(f.id).value.trim();
+      if (raw === '') throw new Error(`Please enter ${f.label}.`);
+      const num = Number(raw);
+      if (!Number.isFinite(num)) throw new Error(`Invalid number for ${f.label}.`);
+      if (f.minPositive && num <= 0) throw new Error(`${f.label} must be greater than 0.`);
+      if (!f.minPositive && num < 0) throw new Error(`${f.label} cannot be negative.`);
+      out[f.key] = num;
+    }
+    out.diabetes = Number($('inDiabetes').value);
+    return out;
+  }
+
+  function clearSingle() {
+    clearImage();
+    lastSinglePayload     = null;
+    activeSingleHistoryId = null;
+    ['inBP', 'inBMI', 'inGlucose', 'inChol', 'inAge'].forEach(id => { $(id).value = ''; });
+    $('inDiabetes').value = '0';
+    $('liveAgeGroup').textContent = '';
+    $('resultsCard').style.display        = 'none';
+    $('resultsPlaceholder').style.display = 'flex';
+    showToast('Cleared');
+  }
+
+  // ── Risk colour helpers ─────────────────────────────────────────
+  function riskColor(pct) {
+    if (pct >= 50) return 'var(--danger)';
+    if (pct >= 30) return 'var(--warn)';
+    return 'var(--primary)';
+  }
+  function riskBadgeClass(pct) {
+    if (pct >= 50) return 'badge-high';
+    if (pct >= 30) return 'badge-mid';
+    return 'badge-low';
+  }
+  function riskLabel(pct) {
+    if (pct >= 50) return 'High Risk';
+    if (pct >= 30) return 'Moderate';
+    return 'Low Risk';
+  }
+  function riskAdvice(label, pct) {
+    if (pct >= 50) return `<strong>${label}:</strong> Further clinical evaluation is recommended.`;
+    if (pct >= 30) return `<strong>${label}:</strong> Borderline — monitor and follow up periodically.`;
+    return `<strong>${label}:</strong> No significant risk detected at this time.`;
+  }
+  function applyAdviceStyle(el, pct) {
+    if (pct >= 50) { el.style.background = 'var(--danger-bg)'; el.style.color = 'var(--danger)'; }
+    else if (pct >= 30) { el.style.background = 'var(--warn-bg)'; el.style.color = 'var(--warn)'; }
+    else { el.style.background = 'var(--accent-bg)'; el.style.color = 'var(--accent-fg)'; }
+  }
+
+  function renderEvaluatedSummary(data) {
+    $('evaluatedSummary').innerHTML = `
+      <span class="clin-pill"><b>BP</b>${Number(data.bp).toFixed(0)} mmHg</span>
+      <span class="clin-pill"><b>BMI</b>${Number(data.bmi).toFixed(1)}</span>
+      <span class="clin-pill"><b>Glu</b>${Number(data.glucose).toFixed(0)} mg/dL</span>
+      <span class="clin-pill"><b>Chol</b>${Number(data.cholesterol).toFixed(0)} mg/dL</span>
+      <span class="clin-pill"><b>Age</b>${Number(data.age).toFixed(0)} (${escapeHtml(data.age_group)})</span>
+      <span class="clin-pill"><b>Diab</b>${data.clinical_diabetes ? '1 (Yes)' : '0 (No)'}</span>
+    `;
+  }
+
+  // ── Render Single Results ───────────────────────────────────────
+  function renderResults(heartRisk, diabetesRisk, data) {
+    const hPct = Math.round(heartRisk    * 100);
+    const dPct = Math.round(diabetesRisk * 100);
+    const hCol = riskColor(hPct);
+    const dCol = riskColor(dPct);
+
+    $('hPctLabel').textContent = hPct + '%';
+    $('hPctLabel').style.color = hCol;
+    $('dPctLabel').textContent = dPct + '%';
+    $('dPctLabel').style.color = dCol;
+
+    $('hBarFill').style.background = hCol;
+    $('dBarFill').style.background = dCol;
+
+    $('hBadge').textContent = riskLabel(hPct);
+    $('hBadge').className   = 'badge ' + riskBadgeClass(hPct);
+    $('dBadge').textContent = riskLabel(dPct);
+    $('dBadge').className   = 'badge ' + riskBadgeClass(dPct);
+
+    $('hAdvice').innerHTML = riskAdvice('Cardiovascular Risk', hPct);
+    applyAdviceStyle($('hAdvice'), hPct);
+    $('dAdvice').innerHTML = riskAdvice('Diabetes Risk', dPct);
+    applyAdviceStyle($('dAdvice'), dPct);
+
+    renderEvaluatedSummary(data);
+
+    $('resultsPlaceholder').style.display = 'none';
+    $('resultsCard').style.display        = 'flex';
+
+    setTimeout(() => {
+      $('hBarFill').style.height = hPct + '%';
+      $('dBarFill').style.height = dPct + '%';
+    }, 60);
+  }
+
+  // ── Run Single Prediction ───────────────────────────────────────
+  async function runSingle() {
+    if (!imageFile) { showToast('Please upload a retinal fundus image.', true); return; }
+
+    let params;
+    try {
+      params = readSingleParams();
+    } catch (err) {
+      showToast(err.message, true);
+      return;
+    }
+
+    const btn = $('runBtn');
+    btn.disabled = true;
+    btn.innerHTML = `<svg class="spinner" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg> Analyzing…`;
+
+    $('hBarFill').style.height = '0%';
+    $('dBarFill').style.height = '0%';
+
+    try {
+      const formData = new FormData();
+      formData.append('file', imageFile);
+      formData.append('bp', String(params.bp));
+      formData.append('bmi', String(params.bmi));
+      formData.append('glucose', String(params.glucose));
+      formData.append('cholesterol', String(params.cholesterol));
+      formData.append('age', String(params.age));
+      formData.append('diabetes', String(params.diabetes));
+
+      const res = await fetch(SINGLE_API, { method: 'POST', body: formData });
+      if (!res.ok) throw new Error(`Server error: ${res.status}`);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+
+      activeSingleHistoryId = data.history_id || null;
+      lastSinglePayload = {
+        file: imageFile,
+        historyId: activeSingleHistoryId,
+        imageName: imageFile.name,
+        ...params,
+      };
+      $('singleResultSub').textContent = `${imageFile.name} · user-supplied clinical parameters`;
+
+      renderResults(data.heart ?? 0, data.diabetes ?? 0, data);
+      refreshHistoryData();
+
+    } catch (err) {
+      showToast(err.message || 'Prediction failed.', true);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Run Prediction`;
+    }
+  }
+
+  // ── Shared GradCAM Modal Renderer ───────────────────────────────
+  function openGradcamModalLoading(subtitle) {
+    $('gcamSubtitle').textContent = subtitle;
+    $('gcamContent').innerHTML = `
+      <div class="gcam-loading">
+        <svg class="spinner" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" style="margin-bottom:.5rem;"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg>
+        <p style="font-size:.78rem;color:var(--muted);">Generating GradCAM…</p>
+      </div>`;
+    $('gcamModal').style.display = 'flex';
+  }
+
+  function renderGradcamImages(data) {
+    $('gcamContent').innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:.6rem;align-items:flex-start;">
+        <div style="min-width:0;">
+          <p style="font-size:.63rem;font-weight:600;color:var(--muted);text-align:center;margin-bottom:.35rem;letter-spacing:.05em;text-transform:uppercase;">Original</p>
+          <img style="width:100%;border-radius:.55rem;display:block;aspect-ratio:1/1;object-fit:cover;" src="data:image/png;base64,${data.original}" />
+        </div>
+        <div style="min-width:0;">
+          <p style="font-size:.63rem;font-weight:600;color:var(--muted);text-align:center;margin-bottom:.35rem;letter-spacing:.05em;text-transform:uppercase;">Preprocessed</p>
+          <img style="width:100%;border-radius:.55rem;display:block;aspect-ratio:1/1;object-fit:cover;" src="data:image/png;base64,${data.preprocessed}" />
+        </div>
+        <div style="min-width:0;">
+          <p style="font-size:.63rem;font-weight:600;color:var(--muted);text-align:center;margin-bottom:.35rem;letter-spacing:.05em;text-transform:uppercase;">Heatmap</p>
+          <img style="width:100%;border-radius:.55rem;display:block;aspect-ratio:1/1;object-fit:cover;" src="data:image/png;base64,${data.heatmap}" />
+        </div>
+        <div style="min-width:0;">
+          <p style="font-size:.63rem;font-weight:600;color:var(--muted);text-align:center;margin-bottom:.35rem;letter-spacing:.05em;text-transform:uppercase;">Overlay</p>
+          <img style="width:100%;border-radius:.55rem;display:block;aspect-ratio:1/1;object-fit:cover;" src="data:image/png;base64,${data.overlay}" />
+        </div>
+      </div>`;
+  }
+
+  function renderGradcamError(msg) {
+    $('gcamContent').innerHTML = `
+      <div style="padding:.75rem;background:var(--danger-bg);border-radius:.5rem;text-align:center;">
+        <p style="font-size:.78rem;color:var(--danger);">Error: ${escapeHtml(msg)}</p>
+      </div>`;
+  }
+
+  // ── Single GradCAM ──────────────────────────────────────────────
+  async function triggerSingleGradcam() {
+    if (!lastSinglePayload) { showToast('Run a prediction first.', true); return; }
+
+    const btn = $('singleGcamBtn');
+    btn.disabled = true;
+    btn.innerHTML = `<svg class="spinner" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg> …`;
+
+    const displayName = lastSinglePayload.imageName || (lastSinglePayload.file && lastSinglePayload.file.name) || 'image';
+    openGradcamModalLoading(displayName + ' · attention map');
+
+    try {
+      let res;
+      if (lastSinglePayload.file) {
+        const formData = new FormData();
+        formData.append('file', lastSinglePayload.file);
+        formData.append('bp', String(lastSinglePayload.bp));
+        formData.append('bmi', String(lastSinglePayload.bmi));
+        formData.append('glucose', String(lastSinglePayload.glucose));
+        formData.append('cholesterol', String(lastSinglePayload.cholesterol));
+        formData.append('age', String(lastSinglePayload.age));
+        formData.append('diabetes', String(lastSinglePayload.diabetes));
+        res = await fetch(GRADCAM_FILE_API, { method: 'POST', body: formData });
+      } else if (lastSinglePayload.historyId) {
+        res = await fetch(`${HISTORY_API}/single/${encodeURIComponent(lastSinglePayload.historyId)}/gradcam`, {
+          method: 'POST',
+        });
+      } else {
+        throw new Error('Image data unavailable for GradCAM.');
+      }
+
+      if (!res.ok) throw new Error(`Server ${res.status}`);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+
+      renderGradcamImages(data);
+    } catch (err) {
+      renderGradcamError(err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> GradCAM`;
+    }
+  }
+
+  // ── Batch Mode: CSV, Folder Picker, Run, GradCAM & Export ───────
+  function onCsvChange(e) { const f = e.target.files[0]; if (f) setCsvFile(f); }
+  function onCsvDragOver(e) { e.preventDefault(); $('csvDropZone').classList.add('drag'); }
+  function onCsvDragLeave()  { $('csvDropZone').classList.remove('drag'); }
+  function onCsvDrop(e) {
+    e.preventDefault();
+    onCsvDragLeave();
+    const f = e.dataTransfer.files[0];
+    if (f) setCsvFile(f);
+  }
+
+  function setCsvFile(file) {
+    if (!file.name.toLowerCase().endsWith('.csv') && file.type !== 'text/csv') {
+      showToast('Please select a valid .csv file.', true);
+      return;
+    }
+    csvFile = file;
+    $('csvFilenameLabel').textContent = file.name;
+    const kb = Math.max(0.1, file.size / 1024).toFixed(1);
+    $('csvSubLabel').textContent = `${kb} KB · ready for batch run`;
+    $('clearCsvBtn').style.display = 'inline-flex';
+  }
+
+  function clearCsvFile(e) {
+    if (e) e.stopPropagation();
+    csvFile = null;
+    $('csvInput').value = '';
+    $('csvFilenameLabel').textContent = 'Choose or drop CSV file…';
+    $('csvSubLabel').textContent = 'Click to browse .csv';
+    $('clearCsvBtn').style.display = 'none';
+  }
+
+  async function browseBatchFolder() {
+    const btn = $('browseFolderBtn');
+    btn.disabled = true;
+    const origHtml = btn.innerHTML;
+    btn.innerHTML = `<svg class="spinner" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg> Opening…`;
+    try {
+      const res = await fetch(BROWSE_FOLDER_API);
+      if (!res.ok) throw new Error(`Server ${res.status}`);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      if (data.folder) {
+        $('batchFolderInput').value = data.folder;
+      }
+    } catch (err) {
+      showToast(err.message || 'Could not open folder picker.', true);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+  }
+
+  function clearBatch() {
+    clearCsvFile();
+    $('batchFolderInput').value  = '';
+    $('batchSearchInput').value  = '';
+    $('batchFilterSelect').value = 'all';
+    currentBatch = null;
+    $('exportCsvBtn').disabled   = true;
+    $('batchTableBody').innerHTML = '';
+    $('batchResultsWrap').style.display = 'none';
+    $('batchPlaceholder').style.display = 'flex';
+    showToast('Batch cleared');
+  }
+
+  function applyBatchData(data) {
+    currentBatch = data;
+    $('exportCsvBtn').disabled = false;
+
+    $('statProcessed').textContent = `${data.succeeded} / ${data.total}`;
+    $('statProcessedSub').textContent = data.failed > 0
+      ? `${data.failed} row(s) had missing/invalid data`
+      : 'All rows processed successfully';
+    $('statProcessedSub').style.color = data.failed > 0 ? 'var(--danger)' : 'var(--muted)';
+
+    const s = data.summary || {};
+    $('statHeartHigh').textContent = String(s.heart_high ?? 0);
+    $('statHeartSub').textContent  = `${s.heart_moderate ?? 0} moderate · ${s.heart_low ?? 0} low`;
+
+    $('statDiabHigh').textContent  = String(s.diabetes_high ?? 0);
+    $('statDiabSub').textContent   = `${s.diabetes_moderate ?? 0} moderate · ${s.diabetes_low ?? 0} low`;
+
+    $('statExportName').textContent = data.export_filename || 'predictions.csv';
+
+    $('batchPlaceholder').style.display = 'none';
+    $('batchResultsWrap').style.display = 'flex';
+
+    renderBatchTable();
+  }
+
+  async function runBatch() {
+    if (!csvFile) { showToast('Please upload a clinical CSV file.', true); return; }
+    const folder = $('batchFolderInput').value.trim();
+    if (!folder) { showToast('Please specify or browse for the images folder.', true); return; }
+
+    const btn = $('runBatchBtn');
+    btn.disabled = true;
+    btn.innerHTML = `<svg class="spinner" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg> Running Batch…`;
+
+    try {
+      const formData = new FormData();
+      formData.append('csv_file', csvFile);
+      formData.append('image_dir', folder);
+
+      const res = await fetch(BATCH_PREDICT_API, { method: 'POST', body: formData });
+      if (!res.ok) throw new Error(`Server error: ${res.status}`);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+
+      applyBatchData(data);
+      refreshHistoryData();
+      showToast(`Batch complete: ${data.succeeded}/${data.total} predicted`);
+    } catch (err) {
+      showToast(err.message || 'Batch prediction failed.', true);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Run Batch Prediction`;
+    }
+  }
+
+  function renderBatchTable() {
+    if (!currentBatch) return;
+    const rows = currentBatch.results || [];
+    const query = $('batchSearchInput').value.trim().toLowerCase();
+    const filter = $('batchFilterSelect').value;
+
+    const filtered = rows.filter(r => {
+      if (query && !String(r.image || '').toLowerCase().includes(query)) return false;
+      if (filter === 'errors') return r.status !== 'ok';
+      if (filter === 'high_any') return r.status === 'ok' && (r.heart_risk === 'High Risk' || r.diabetes_risk === 'High Risk');
+      if (filter === 'high_heart') return r.status === 'ok' && r.heart_risk === 'High Risk';
+      if (filter === 'high_diab') return r.status === 'ok' && r.diabetes_risk === 'High Risk';
+      return true;
+    });
+
+    $('batchCountLabel').textContent = `Showing ${filtered.length} of ${rows.length} row(s)`;
+
+    if (filtered.length === 0) {
+      $('batchTableBody').innerHTML = `
+        <tr>
+          <td colspan="6" style="text-align:center;padding:1.6rem;color:var(--muted);">No matching rows found.</td>
+        </tr>`;
+      return;
+    }
+
+    $('batchTableBody').innerHTML = filtered.map(r => {
+      if (r.status !== 'ok') {
+        return `
+          <tr>
+            <td style="color:var(--muted);">${r.row_index + 1}</td>
+            <td style="font-weight:600;">${escapeHtml(r.image)}</td>
+            <td colspan="3" style="color:var(--danger);font-size:.73rem;">${escapeHtml(r.error || 'Row failed')}</td>
+            <td style="text-align:right;"><span class="badge badge-high">Error</span></td>
+          </tr>`;
+      }
+
+      const hPct = Math.round((r.heart ?? 0) * 100);
+      const dPct = Math.round((r.diabetes ?? 0) * 100);
+
+      return `
+        <tr>
+          <td style="color:var(--muted);">${r.row_index + 1}</td>
+          <td style="font-weight:600;white-space:nowrap;">${escapeHtml(r.image)}</td>
+          <td>
+            <div class="clin-pills">
+              <span class="clin-pill"><b>BP</b>${Number(r.bp).toFixed(0)}</span>
+              <span class="clin-pill"><b>BMI</b>${Number(r.bmi).toFixed(1)}</span>
+              <span class="clin-pill"><b>Glu</b>${Number(r.glucose).toFixed(0)}</span>
+              <span class="clin-pill"><b>Chol</b>${Number(r.cholesterol).toFixed(0)}</span>
+              <span class="clin-pill"><b>Age</b>${Number(r.age).toFixed(0)}</span>
+              <span class="clin-pill"><b>Diab</b>${r.clinical_diabetes}</span>
+            </div>
+          </td>
+          <td style="white-space:nowrap;">
+            <span style="font-weight:700;color:${riskColor(hPct)};margin-right:.35rem;">${(r.pred_heart_prob * 100).toFixed(1)}%</span>
+            <span class="badge ${riskBadgeClass(hPct)}">${escapeHtml(r.heart_risk)}</span>
+          </td>
+          <td style="white-space:nowrap;">
+            <span style="font-weight:700;color:${riskColor(dPct)};margin-right:.35rem;">${(r.pred_diabetes_prob * 100).toFixed(1)}%</span>
+            <span class="badge ${riskBadgeClass(dPct)}">${escapeHtml(r.diabetes_risk)}</span>
+          </td>
+          <td style="text-align:right;white-space:nowrap;">
+            <button type="button" class="btn-gcam" style="padding:.26rem .68rem;font-size:.73rem;" onclick="triggerBatchGradcam(${r.row_index})">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              GradCAM
+            </button>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  async function triggerBatchGradcam(rowIndex) {
+    if (!currentBatch) return;
+    const row = (currentBatch.results || []).find(r => r.row_index === rowIndex);
+    if (!row || row.status !== 'ok') return;
+
+    openGradcamModalLoading(`${row.image} · batch row #${rowIndex + 1} attention map`);
+
+    try {
+      const res = await fetch(BATCH_GRADCAM_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          batch_id: currentBatch.batch_id,
+          row_index: rowIndex,
+          image_dir: currentBatch.image_dir,
+          image: row.image,
+          bp: row.bp,
+          bmi: row.bmi,
+          glucose: row.glucose,
+          cholesterol: row.cholesterol,
+          age: row.age,
+          diabetes: row.clinical_diabetes,
+        }),
+      });
+      if (!res.ok) throw new Error(`Server ${res.status}`);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+
+      renderGradcamImages(data);
+    } catch (err) {
+      renderGradcamError(err.message);
+    }
+  }
+
+  async function exportBatchCsvById(batchId, fallbackFilename) {
+    try {
+      const res = await fetch(BATCH_EXPORT_API + encodeURIComponent(batchId));
+      if (!res.ok) {
+        let detail = `Export failed (${res.status})`;
+        try {
+          const errJson = await res.json();
+          if (errJson.detail) detail = errJson.detail;
+        } catch (_) {}
+        throw new Error(detail);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fallbackFilename || 'batch_predictions.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${a.download}`);
+    } catch (err) {
+      showToast(err.message || 'CSV export failed.', true);
+    }
+  }
+
+  async function exportBatchCsv() {
+    if (!currentBatch || !currentBatch.batch_id) {
+      showToast('Run a batch prediction first.', true);
+      return;
+    }
+    await exportBatchCsvById(currentBatch.batch_id, currentBatch.export_filename);
+  }
+
+  // ── Persistent History Drawer ───────────────────────────────────
+  function formatHistoryTime(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return isoStr;
+    return d.toLocaleString(undefined, {
+      month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+    });
+  }
+
+  function updateHistoryCountPills() {
+    const sc = (historyCache.counts && historyCache.counts.single) || 0;
+    const bc = (historyCache.counts && historyCache.counts.batch)  || 0;
+    const total = sc + bc;
+
+    $('histCountSingle').textContent = String(sc);
+    $('histCountBatch').textContent  = String(bc);
+
+    const badge = $('historyCountBadge');
+    badge.textContent   = String(total);
+    badge.style.display = total > 0 ? 'inline-block' : 'none';
+  }
+
+  async function refreshHistoryData() {
+    try {
+      const res = await fetch(HISTORY_API);
+      if (!res.ok) return;
+      const data = await res.json();
+      historyCache = {
+        single: data.single || [],
+        batch: data.batch || [],
+        counts: data.counts || { single: 0, batch: 0 },
+      };
+      updateHistoryCountPills();
+      if (historyOpen) renderHistoryList();
+    } catch (_) {}
+  }
+
+  async function openHistoryDrawer() {
+    historyOpen = true;
+    switchHistoryTab(activeMode, false);
+    $('historyBackdrop').classList.add('open');
+    $('historyDrawer').classList.add('open');
+    await refreshHistoryData();
+    renderHistoryList();
+  }
+
+  function closeHistoryDrawer() {
+    historyOpen = false;
+    $('historyBackdrop').classList.remove('open');
+    $('historyDrawer').classList.remove('open');
+  }
+
+  function switchHistoryTab(tab, shouldRender = true) {
+    historyTab = tab === 'batch' ? 'batch' : 'single';
+    const isSingle = historyTab === 'single';
+    $('histTabSingle').classList.toggle('active', isSingle);
+    $('histTabBatch').classList.toggle('active', !isSingle);
+    $('histTabSingle').setAttribute('aria-selected', String(isSingle));
+    $('histTabBatch').setAttribute('aria-selected', String(!isSingle));
+    $('historySearchInput').placeholder = isSingle
+      ? 'Filter by image filename…'
+      : 'Filter by CSV or folder…';
+    if (shouldRender) renderHistoryList();
+  }
+
+  function renderHistoryList() {
+    const container = $('historyList');
+    const q = $('historySearchInput').value.trim().toLowerCase();
+
+    if (historyTab === 'single') {
+      const items = (historyCache.single || []).filter(item =>
+        !q || String(item.image_name || '').toLowerCase().includes(q)
+      );
+      $('clearHistoryBtn').disabled = (historyCache.single || []).length === 0;
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div style="text-align:center;padding:2.4rem 1rem;color:var(--muted);">
+            <p style="font-size:.8rem;font-weight:600;margin-bottom:.25rem;">No single-run history</p>
+            <p style="font-size:.7rem;line-height:1.5;">Completed single predictions will appear here automatically.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(item => {
+        const hPct = Math.round((item.heart ?? 0) * 100);
+        const dPct = Math.round((item.diabetes ?? 0) * 100);
+        const isActive = activeSingleHistoryId === item.id;
+        return `
+          <div class="hist-item${isActive ? ' active' : ''}" onclick="openSingleHistoryItem('${escapeHtml(item.id)}')">
+            <div style="display:flex;align-items:center;gap:.6rem;">
+              <img class="hist-thumb" src="${BASE + escapeHtml(item.image_url)}" alt="${escapeHtml(item.image_name)}" loading="lazy" />
+              <div style="flex:1;min-width:0;">
+                <p style="font-size:.8rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.image_name)}</p>
+                <p style="font-size:.65rem;color:var(--muted);margin-top:.1rem;">${escapeHtml(formatHistoryTime(item.created_at))}</p>
+              </div>
+              <button type="button" class="btn-gcam" style="padding:.22rem .52rem;font-size:.68rem;" onclick="triggerHistorySingleGradcam('${escapeHtml(item.id)}', event)" title="View GradCAM">
+                GradCAM
+              </button>
+              <button type="button" class="hist-del" onclick="deleteHistoryItem('single', '${escapeHtml(item.id)}', event)" title="Delete entry">✕</button>
+            </div>
+
+            <div class="clin-pills">
+              <span class="clin-pill"><b>BP</b>${Number(item.bp).toFixed(0)}</span>
+              <span class="clin-pill"><b>BMI</b>${Number(item.bmi).toFixed(1)}</span>
+              <span class="clin-pill"><b>Glu</b>${Number(item.glucose).toFixed(0)}</span>
+              <span class="clin-pill"><b>Chol</b>${Number(item.cholesterol).toFixed(0)}</span>
+              <span class="clin-pill"><b>Age</b>${Number(item.age).toFixed(0)}</span>
+              <span class="clin-pill"><b>Diab</b>${item.clinical_diabetes}</span>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:.4rem;font-size:.72rem;padding-top:.1rem;">
+              <div>
+                <span style="color:var(--muted);font-size:.66rem;">Heart:</span>
+                <strong style="color:${riskColor(hPct)};margin:0 .22rem;">${hPct}%</strong>
+                <span class="badge ${riskBadgeClass(hPct)}">${escapeHtml(item.heart_risk)}</span>
+              </div>
+              <div>
+                <span style="color:var(--muted);font-size:.66rem;">Diab:</span>
+                <strong style="color:${riskColor(dPct)};margin:0 .22rem;">${dPct}%</strong>
+                <span class="badge ${riskBadgeClass(dPct)}">${escapeHtml(item.diabetes_risk)}</span>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    } else {
+      const items = (historyCache.batch || []).filter(item => {
+        if (!q) return true;
+        return String(item.csv_filename || '').toLowerCase().includes(q)
+          || String(item.image_dir || '').toLowerCase().includes(q);
+      });
+      $('clearHistoryBtn').disabled = (historyCache.batch || []).length === 0;
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div style="text-align:center;padding:2.4rem 1rem;color:var(--muted);">
+            <p style="font-size:.8rem;font-weight:600;margin-bottom:.25rem;">No batch-run history</p>
+            <p style="font-size:.7rem;line-height:1.5;">Completed batch predictions will appear here automatically.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(item => {
+        const s = item.summary || {};
+        const isActive = currentBatch && currentBatch.batch_id === item.batch_id;
+        return `
+          <div class="hist-item${isActive ? ' active' : ''}" onclick="openBatchHistoryItem('${escapeHtml(item.batch_id)}')">
+            <div style="display:flex;align-items:center;gap:.55rem;">
+              <div style="width:2.2rem;height:2.2rem;border-radius:.45rem;background:var(--accent-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              </div>
+              <div style="flex:1;min-width:0;">
+                <p style="font-size:.8rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.csv_filename)}</p>
+                <p style="font-size:.65rem;color:var(--muted);margin-top:.08rem;">${escapeHtml(formatHistoryTime(item.created_at))} · ${item.succeeded}/${item.total} rows</p>
+              </div>
+              <button type="button" class="btn-export" style="padding:.22rem .52rem;font-size:.68rem;" onclick="event.stopPropagation();exportBatchCsvById('${escapeHtml(item.batch_id)}', '${escapeHtml(item.export_filename)}')" title="Download predictions CSV">
+                CSV
+              </button>
+              <button type="button" class="hist-del" onclick="deleteHistoryItem('batch', '${escapeHtml(item.batch_id)}', event)" title="Delete batch entry">✕</button>
+            </div>
+
+            <p style="font-size:.66rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(item.image_dir)}">
+              Folder: ${escapeHtml(item.image_dir)}
+            </p>
+
+            <div class="clin-pills">
+              <span class="clin-pill"><b>Heart High</b><span style="color:var(--danger);font-weight:700;">${s.heart_high ?? 0}</span></span>
+              <span class="clin-pill"><b>Diab High</b><span style="color:var(--danger);font-weight:700;">${s.diabetes_high ?? 0}</span></span>
+              ${item.failed > 0 ? `<span class="clin-pill" style="color:var(--danger);"><b>Errors</b>${item.failed}</span>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+    }
+  }
+
+  async function openSingleHistoryItem(runId) {
+    try {
+      let item = (historyCache.single || []).find(x => x.id === runId);
+      if (!item) {
+        const res = await fetch(`${HISTORY_API}/single/${encodeURIComponent(runId)}`);
+        if (!res.ok) throw new Error('Could not load single history item.');
+        item = await res.json();
+      }
+
+      switchMode('single');
+      closeHistoryDrawer();
+
+      activeSingleHistoryId = item.id;
+      const imgUrl = BASE + item.image_url;
+
+      $('previewImg').src              = imgUrl;
+      $('previewFilename').textContent = item.image_name;
+      $('uploadZone').style.display    = 'none';
+      $('previewZone').style.display   = 'block';
+
+      $('inBP').value       = item.bp;
+      $('inBMI').value      = item.bmi;
+      $('inGlucose').value  = item.glucose;
+      $('inChol').value     = item.cholesterol;
+      $('inAge').value      = item.age;
+      $('inDiabetes').value = String(item.clinical_diabetes);
+      updateLiveAgeGroup();
+
+      lastSinglePayload = {
+        file: null,
+        historyId: item.id,
+        imageName: item.image_name,
+        bp: item.bp,
+        bmi: item.bmi,
+        glucose: item.glucose,
+        cholesterol: item.cholesterol,
+        age: item.age,
+        diabetes: item.clinical_diabetes,
+      };
+
+      $('singleResultSub').textContent = `${item.image_name} · history (${formatHistoryTime(item.created_at)})`;
+      renderResults(item.heart ?? 0, item.diabetes ?? 0, item);
+
+      // Hydrate imageFile in background so user can tweak params and re-run directly
+      fetch(imgUrl)
+        .then(r => (r.ok ? r.blob() : null))
+        .then(blob => {
+          if (blob && activeSingleHistoryId === item.id) {
+            imageFile = new File([blob], item.image_name || 'history.png', { type: blob.type || 'image/png' });
+          }
+        })
+        .catch(() => {});
+
+      showToast(`Loaded ${item.image_name}`);
+    } catch (err) {
+      showToast(err.message || 'Failed to open history entry.', true);
+    }
+  }
+
+  async function triggerHistorySingleGradcam(runId, e) {
+    if (e) e.stopPropagation();
+    const item = (historyCache.single || []).find(x => x.id === runId);
+    const label = item ? item.image_name : 'History image';
+    openGradcamModalLoading(`${label} · attention map`);
+
+    try {
+      const res = await fetch(`${HISTORY_API}/single/${encodeURIComponent(runId)}/gradcam`, {
+        method: 'POST',
+      });
+      if (!res.ok) throw new Error(`Server ${res.status}`);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      renderGradcamImages(data);
+    } catch (err) {
+      renderGradcamError(err.message);
+    }
+  }
+
+  async function openBatchHistoryItem(batchId) {
+    try {
+      const res = await fetch(`${HISTORY_API}/batch/${encodeURIComponent(batchId)}`);
+      if (!res.ok) throw new Error('Could not load batch history entry.');
+      const data = await res.json();
+
+      switchMode('batch');
+      closeHistoryDrawer();
+
+      $('batchFolderInput').value  = data.image_dir || '';
+      $('batchSearchInput').value  = '';
+      $('batchFilterSelect').value = 'all';
+      $('csvFilenameLabel').textContent = data.csv_filename || 'Batch CSV';
+      $('csvSubLabel').textContent = `Loaded from history · ${formatHistoryTime(data.created_at)}`;
+
+      applyBatchData(data);
+      showToast(`Loaded batch: ${data.csv_filename}`);
+    } catch (err) {
+      showToast(err.message || 'Failed to open batch history.', true);
+    }
+  }
+
+  async function deleteHistoryItem(mode, id, e) {
+    if (e) e.stopPropagation();
+    try {
+      const res = await fetch(`${HISTORY_API}/${encodeURIComponent(mode)}/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error('Failed to delete history item.');
+      if (mode === 'single' && activeSingleHistoryId === id) {
+        activeSingleHistoryId = null;
+      }
+      await refreshHistoryData();
+      showToast('History entry deleted');
+    } catch (err) {
+      showToast(err.message || 'Delete failed.', true);
+    }
+  }
+
+  async function clearCurrentHistory() {
+    const label = historyTab === 'single' ? 'all single-run history' : 'all batch-run history';
+    if (!window.confirm(`Clear ${label}? This cannot be undone.`)) return;
+
+    try {
+      const res = await fetch(`${HISTORY_API}/${encodeURIComponent(historyTab)}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error('Failed to clear history.');
+      if (historyTab === 'single') activeSingleHistoryId = null;
+      await refreshHistoryData();
+      showToast('History cleared');
+    } catch (err) {
+      showToast(err.message || 'Failed to clear history.', true);
+    }
+  }
+
+  // ── Modal close ─────────────────────────────────────────────────
+  function closeGcamModal(e) {
+    if (!e || e.target === $('gcamModal')) $('gcamModal').style.display = 'none';
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if ($('gcamModal').style.display !== 'none') {
+        $('gcamModal').style.display = 'none';
+      } else if (historyOpen) {
+        closeHistoryDrawer();
+      }
+    }
+  });
+
+  // ── Init ────────────────────────────────────────────────────────
+  refreshHistoryData();
+  setTimeout(() => { $('splash').classList.add('hidden'); }, 2200);
+</script>
+</body>
+</html>

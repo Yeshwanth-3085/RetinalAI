@@ -1,0 +1,140 @@
+
+Logging to file: training_log_20261204-101945.txt
+
+
+Using device: cuda
+
+================= DEBUG INFO =================
+Seed           : 1337
+Model device   : cuda:0
+Inputs device  : cuda:0
+Inputs shape   : torch.Size([32, 3, 224, 224])
+Clinical shape : torch.Size([32, 6])
+==============================================
+
+
+                 Training               
+  Train Loss: 0.6764 | Train Acc: 0.8408
+  L_H Acc:    0.7809 | L_D Acc:   0.9007
+
+                Validation              
+  Val Loss:   0.4889 | Val Acc:   0.8920
+  L_H Acc:    0.8471 | L_D Acc:   0.9369
+
+
+✔  Saved checkpoint: multimodal_20261204-102207.pth
+
+
+                 Training               
+  Train Loss: 0.3378 | Train Acc: 0.9292
+  L_H Acc:    0.8844 | L_D Acc:   0.9740
+
+                Validation              
+  Val Loss:   0.3039 | Val Acc:   0.9478
+  L_H Acc:    0.9466 | L_D Acc:   0.9490
+
+
+✔  Saved checkpoint: multimodal_20261204-102347.pth
+
+
+                 Training               
+  Train Loss: 0.2239 | Train Acc: 0.9549
+  L_H Acc:    0.9249 | L_D Acc:   0.9849
+
+                Validation              
+  Val Loss:   0.2430 | Val Acc:   0.9563
+  L_H Acc:    0.9587 | L_D Acc:   0.9539
+
+
+✔  Saved checkpoint: multimodal_20261204-102528.pth
+
+
+                 Training               
+  Train Loss: 0.1857 | Train Acc: 0.9629
+  L_H Acc:    0.9364 | L_D Acc:   0.9894
+
+                Validation              
+  Val Loss:   0.2106 | Val Acc:   0.9648
+  L_H Acc:    0.9709 | L_D Acc:   0.9587
+
+
+✔  Saved checkpoint: multimodal_20261204-102712.pth
+
+
+                 Training               
+  Train Loss: 0.1472 | Train Acc: 0.9723
+  L_H Acc:    0.9522 | L_D Acc:   0.9924
+
+                Validation              
+  Val Loss:   0.3005 | Val Acc:   0.9345
+  L_H Acc:    0.9199 | L_D Acc:   0.9490
+
+
+
+                 Training               
+  Train Loss: 0.1119 | Train Acc: 0.9796
+  L_H Acc:    0.9634 | L_D Acc:   0.9958
+
+                Validation              
+  Val Loss:   0.3504 | Val Acc:   0.9284
+  L_H Acc:    0.9272 | L_D Acc:   0.9296
+
+
+
+                 Training               
+  Train Loss: 0.1021 | Train Acc: 0.9800
+  L_H Acc:    0.9664 | L_D Acc:   0.9936
+
+                Validation              
+  Val Loss:   0.2630 | Val Acc:   0.9502
+  L_H Acc:    0.9515 | L_D Acc:   0.9490
+
+
+
+                 Training               
+  Train Loss: 0.0911 | Train Acc: 0.9846
+  L_H Acc:    0.9734 | L_D Acc:   0.9958
+
+                Validation              
+  Val Loss:   0.3092 | Val Acc:   0.9405
+  L_H Acc:    0.9345 | L_D Acc:   0.9466
+
+
+
+                 Training               
+  Train Loss: 0.0822 | Train Acc: 0.9867
+  L_H Acc:    0.9764 | L_D Acc:   0.9970
+
+                Validation              
+  Val Loss:   0.2937 | Val Acc:   0.9417
+  L_H Acc:    0.9393 | L_D Acc:   0.9442
+
+
+
+                 Training               
+  Train Loss: 0.0761 | Train Acc: 0.9865
+  L_H Acc:    0.9752 | L_D Acc:   0.9979
+
+                Validation              
+  Val Loss:   0.3241 | Val Acc:   0.9393
+  L_H Acc:    0.9369 | L_D Acc:   0.9417
+
+
+
+================ BEST RESULTS ================
+Best Train Accuracy  : 0.9629
+Best Val Accuracy    : 0.9648
+Saved Model          : multimodal_20261204-102712.pth
+=============================================
+
+
+               Final Test             
+  Test Loss: 0.2124 | Test Acc: 0.9636
+  L_H Acc:   0.9684 | L_D Acc:  0.9587
+
+
+
+Saved Results:
+Saved training history to: results\training_history_20261204-104004.csv
+Saved test results to: results\test_results_20261204-104004.csv
+

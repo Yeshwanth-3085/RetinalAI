@@ -1,0 +1,5 @@
+Set,Diabetes_Normal,Diabetes_Positive,Heart_Normal,Heart_Positive,Total,Diabetes_%,Heart_%
+Train,1072,2232,2186,1118,3304,67.55,33.84
+Validation,136,276,277,135,412,66.99,32.77
+Test,136,276,261,151,412,66.99,36.65
+Total,1344,2784,2724,1404,4128,67.44,34.01
