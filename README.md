@@ -70,7 +70,11 @@ Evaluated on the held-out test split (`N = 412` samples; overall combined test a
 | **Cardiovascular Risk** | 96.84% | 95.39% | 96.03% | 95.71% | **0.9961** |
 | **Diabetes Risk** | 95.87% | 97.77% | 96.01% | 96.88% | **0.9869** |
 
-### Dataset Split Summary
+### Dataset & Synthetic Clinical Data
+
+> [!NOTE]
+> **Synthetic Clinical Biomarkers (`gen_csv.py`):** While the retinal fundus images originate from the **IDRiD (Indian Diabetic Retinopathy Image Dataset)**, the paired clinical tabular data and target risk labels are **synthetically generated — not real patient medical records**.
+> Because public retinal datasets do not include paired metabolic panels or cardiovascular outcomes, [`gen_csv.py`](./gen_csv.py) generates physiological parameters (`bp`, `bmi`, `glucose`, `cholesterol`, `age`) from ranges conditioned on each image's Diabetic Retinopathy severity grade (`0`–`4`), derives `diabetes` (`glucose > 140`) and `label_diabetes` (`severity ≥ 1`), and assigns `label_heart` using clinical thresholds (`bp > 140` or `cholesterol > 240`).
 
 | Split | Diabetes Normal | Diabetes Positive | Heart Normal | Heart Positive | Total |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -105,30 +109,29 @@ Evaluated on the held-out test split (`N = 412` samples; overall combined test a
 - **Pre-trained Model Weights:** [`multimodal_20261204-102712.pth`](https://github.com/Yeshwanth-3085/RetinalAI/releases/latest) (~165 MB, placed in the project root)
 - *(Optional)* NVIDIA GPU with CUDA 13.0 for hardware-accelerated inference and training
 
-### 1. Environment Setup
+### Option A — One-Click Windows Setup & Launch (Recommended)
+
+Double-click [`RetinalAI.bat`](./RetinalAI.bat):
+
+- **First run (no `env/` folder yet):** Prompts you to choose **`[1] CPU Version`** or **`[2] GPU Version (CUDA 13.0)`**, automatically creates the `env` virtual environment, installs all required packages, and launches the app.
+- **Subsequent runs (`env/` already set up):** Skips setup automatically, starts the FastAPI server, and opens **`http://127.0.0.1:8000`** in your default browser.
+
+### Option B — Manual CLI Setup & Launch
 
 ```bash
-# Create and activate virtual environment (Windows)
+# 1. Create and activate virtual environment (Windows)
 python -m venv env
 env\Scripts\activate
 
-# Install CPU dependencies (default)
+# 2. Install CPU dependencies (default)
 pip install -r requirements.txt
 
 # OR install GPU dependencies (CUDA 13.0)
 pip install -r requirements-gpu.txt
-```
 
-### 2. Launch the Application
-
-**Option A — One-Click Windows Launcher:**
-Double-click [`RetinalAI.bat`](./RetinalAI.bat) to start the FastAPI backend and automatically open the UI in your default browser.
-
-**Option B — Manual CLI Launch:**
-```bash
+# 3. Start the server (opens http://127.0.0.1:8000 automatically)
 python run.py
 ```
-The server starts at **`http://127.0.0.1:8000`**.
 
 ---
 
@@ -183,13 +186,13 @@ The server starts at **`http://127.0.0.1:8000`**.
 RetinalAI/
 ├── backend.py                        # FastAPI server, MultimodalModel, Grad-CAM & SQLite history
 ├── run.py                            # Uvicorn launcher with auto-browser startup
-├── RetinalAI.bat                     # One-click Windows launcher
+├── RetinalAI.bat                     # One-click Windows setup (CPU/GPU) & server launcher
 ├── multimodal_20261204-102712.pth    # Pre-trained weights (~165 MB — download from GitHub Releases)
 ├── static/
 │   ├── index.html                    # Responsive single-page frontend (light/dark themes)
 │   └── favicon.svg                   # Application icon
 ├── train_multimodal.py               # Multimodal model training pipeline (AMP + CosineAnnealingLR)
-├── gen_csv.py                        # Clinical feature & label generator for IDRiD splits
+├── gen_csv.py                        # Synthetic clinical biomarker & label generator (from DR severity)
 ├── demo_split.py                     # Sample dataset builder for demo/ and demo.csv
 ├── results.py                        # Test-set evaluation (Confusion Matrix, ROC, Metrics plots)
 ├── plot.py                           # Training vs. Validation accuracy & loss curve generator
@@ -218,4 +221,4 @@ python data_distribution.py
 
 ## Disclaimer
 
-> **Research & Educational Use Only:** RetinalAI is an academic research prototype and is **not** a certified medical device. Predictions and Grad-CAM visualizations must not be used for clinical diagnosis or patient treatment decisions.
+> **Research & Educational Use Only:** RetinalAI is an academic research prototype trained on retinal fundus images paired with **synthetically generated** clinical parameters, and is **not** a certified medical device. Predictions and Grad-CAM visualizations must not be used for clinical diagnosis or patient treatment decisions.
